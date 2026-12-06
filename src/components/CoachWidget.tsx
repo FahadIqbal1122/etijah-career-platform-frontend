@@ -207,19 +207,31 @@ export default function CoachWidget({
         return
       }
       // keep her clear of the top bar (logo, report a bug, language) and the screen edges
-      setPos({
-        x: Math.min(Math.max(r.left + r.width / 2, 70), window.innerWidth - 70),
-        y: keepOffCorners(Math.min(Math.max(r.top + r.height / 2, 150), window.innerHeight - 70)),
-      })
+      // (the corner rule only applies near a side edge: in the middle of the screen it used to push her up off her
+      // own spot, onto the text above it)
+      const x = Math.min(Math.max(r.left + r.width / 2, 70), window.innerWidth - 70)
+      const y = Math.min(Math.max(r.top + r.height / 2, 150), window.innerHeight - 70)
+      const nearSide = x < 160 || x > window.innerWidth - 160
+      const ny = nearSide ? keepOffCorners(y) : y
+      setPos(prev => (prev && Math.abs(prev.x - x) < 0.5 && Math.abs(prev.y - ny) < 0.5 ? prev : { x, y: ny }))   // no re-render when she hasn't moved
+      // was: setPos({ x: ..., y: keepOffCorners(Math.min(Math.max(r.top + r.height / 2, 150), window.innerHeight - 70)) })
     }
     const ro = new ResizeObserver(measure)
     ro.observe(target); ro.observe(document.body)
     // Her spot can move without resizing (a longer fun fact below it re-centres the column), so watch the
     // spot's neighbours too.
     target.parentElement?.childNodes.forEach(n => { if (n instanceof HTMLElement && n !== target) ro.observe(n) })
+    // The fun fact under the stars is replaced on every question (a new element, which the observers above never
+    // saw), and a longer one pushes her spot down without resizing anything she watches. So also re-measure whenever
+    // the spot's column changes, once on the next frame and again after the layout has settled.
+    let t1 = 0, t2 = 0
+    const remeasure = () => { cancelAnimationFrame(t1); clearTimeout(t2); t1 = requestAnimationFrame(measure); t2 = window.setTimeout(measure, 250) }
+    const column = target.parentElement
+    const mo = column ? new MutationObserver(remeasure) : null
+    if (column) mo?.observe(column, { childList: true, subtree: true, characterData: true, attributes: true })
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', measure, true)
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true) }
+    return () => { ro.disconnect(); mo?.disconnect(); cancelAnimationFrame(t1); clearTimeout(t2); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true) }
   }, [target])
 
   const edge = dock?.peek && !open && !tip ? 6 : wide ? 76 : 44   // distance of her centre from the screen edge (6 = half hidden)

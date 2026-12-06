@@ -770,7 +770,9 @@ html { scroll-behavior: smooth; }
 
   /* left: brand constellation grows big, with progress context beneath it */
   .assess-aside { flex: 1 1 44%; max-width: 46%; justify-content: center; margin-top: -32px; }
-  .assess-aside .cst-wrap { height: clamp(300px, 42vh, 470px); max-width: 100%; margin: 0; padding: 0 0 16px; }
+  /* on shorter windows the star map shrinks so Sarah's spot (below the text) stays on screen; the screen never scrolls */
+  .assess-aside .cst-wrap { height: clamp(200px, min(42vh, calc(100dvh - 500px)), 470px); max-width: 100%; margin: 0; padding: 0 0 16px; }
+  /* was: height: clamp(300px, 42vh, 470px) */
   .assess-aside-context { display: block; text-align: center; margin-top: 8px; }
   .assess-aside-eyebrow {
     font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: .28em;
@@ -786,6 +788,8 @@ html { scroll-behavior: smooth; }
     font-size: clamp(19px, 2vw, 24px); max-width: 300px; margin-inline: auto;
   }
   [dir="rtl"] .assess-aside-progress-msg { font-family: var(--font-tajawal), sans-serif; font-weight: 600; }
+  /* short windows: smaller fun-fact text, so it takes fewer lines and leaves room for Sarah underneath */
+  @media (max-height: 780px) { .assess-aside-progress-msg { font-size: 18px; margin-top: 8px; max-width: 320px; } }
 
   /* opt-in "take a break" panel — on mobile (see base rules above) the active
      card is a full-screen overlay since the aside has no room to spare on a

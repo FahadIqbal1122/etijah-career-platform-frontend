@@ -1523,6 +1523,17 @@ export default function AssessmentForm() {
                 {q.id === 'QD2' && (
                   <p style={{ margin: '10px 4px 0', fontSize: 13, lineHeight: 1.5, opacity: 0.7 }}>{tForm('emailConsent')}</p>
                 )}
+                {q.id === 'QD2' && (
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, margin: '10px 4px 0', fontSize: 13, lineHeight: 1.5, cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={!!answers['QD2_NO_MARKETING']}
+                      onChange={e => setAnswer('QD2_NO_MARKETING', e.target.checked)}
+                      style={{ marginTop: 3, width: 16, height: 16, flexShrink: 0 }}
+                    />
+                    <span>{tForm('noMarketing')}</span>
+                  </label>
+                )}
                 {q.id === 'QD1' && (
                   <p style={{ margin: '12px 4px 0', fontSize: 15, fontWeight: 500, lineHeight: 1.55, opacity: 0.85 }}>{chrome.unlockNote}</p>
                 )}
