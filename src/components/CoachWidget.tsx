@@ -187,7 +187,7 @@ export default function CoachWidget({
 
   // Where the target element is on screen (she is centred on it and glides there). Measured in observer/event
   // callbacks, which also fire once on observe.
-  const [measured, setPos] = useState<{ x: number; y: number } | null>(null)
+  const [measured, setPos] = useState<{ x: number; y: number; w?: number } | null>(null)
   // The slow pop-in only plays the first time she arrives on a spot.
   const [arrived, setArrived] = useState(false)
   useEffect(() => {
@@ -210,10 +210,12 @@ export default function CoachWidget({
       // (the corner rule only applies near a side edge: in the middle of the screen it used to push her up off her
       // own spot, onto the text above it)
       const x = Math.min(Math.max(r.left + r.width / 2, 70), window.innerWidth - 70)
-      const y = Math.min(Math.max(r.top + r.height / 2, 150), window.innerHeight - 70)
+      // She stands at the top of her spot (the spot grows downward to make room for her speech bubble, see below).
+      const y = Math.min(Math.max(r.top + Math.min(r.height / 2, 88), 150), window.innerHeight - 70)
       const nearSide = x < 160 || x > window.innerWidth - 160
       const ny = nearSide ? keepOffCorners(y) : y
-      setPos(prev => (prev && Math.abs(prev.x - x) < 0.5 && Math.abs(prev.y - ny) < 0.5 ? prev : { x, y: ny }))   // no re-render when she hasn't moved
+      const w = target.classList.contains('coach-slot') ? Math.round(r.width) : undefined
+      setPos(prev => (prev && Math.abs(prev.x - x) < 0.5 && Math.abs(prev.y - ny) < 0.5 && prev.w === w ? prev : { x, y: ny, w }))   // no re-render when she hasn't moved
       // was: setPos({ x: ..., y: keepOffCorners(Math.min(Math.max(r.top + r.height / 2, 150), window.innerHeight - 70)) })
     }
     const ro = new ResizeObserver(measure)
@@ -278,12 +280,16 @@ export default function CoachWidget({
   const roomAbove = pos ? pos.y - half - 12 : 0
   const roomBelow = pos ? vh - pos.y - half - 12 : 0
   const panelBelow = effPlace === 'target' && !!pos && roomAbove < 440 && roomBelow > roomAbove
-  const tipBelow = effPlace === 'target' && !!pos && pos.y - half < 130
+  // On the assessment's left panel (her spot is the .coach-slot) the bubble sits BELOW her, in space the layout reserves
+  // for it, so it never covers the stars, the percentage or the fun fact.
+  const onSlot = !!target && target.classList.contains('coach-slot')
+  const tipBelow = effPlace === 'target' && !!pos && (onSlot || pos.y - half < 130)   // was: only when near the top
   const panelMax = Math.max(220, Math.min(560, 0.7 * vh, panelBelow ? roomBelow : roomAbove))
   const targetStyle = effPlace === 'target'
     ? ({
         left: pos?.x ?? -999, top: pos?.y ?? -999, opacity: pos ? undefined : 0,
-        '--shift-panel': `${clampShift(380)}px`, '--shift-tip': `${clampShift(280)}px`, '--panel-max': `${panelMax}px`,
+        '--shift-panel': `${clampShift(380)}px`, '--shift-tip': `${clampShift(onSlot ? Math.min(measured?.w ?? 280, 420) : 280)}px`, '--panel-max': `${panelMax}px`,
+        ...(onSlot ? { '--tip-w': `${Math.min(measured?.w ?? 280, 420)}px` } : {}),
       } as React.CSSProperties)
     : undefined
 
@@ -292,6 +298,20 @@ export default function CoachWidget({
   const bubbleText = !open ? (nudge ? tr(nudge) : tip ? tr(tip) : null) : null
   const bubbleVisible = !!bubbleText
   const bubbleShown = nudge ? tr(nudge) : shownTip ? tr(shownTip) : ''
+
+  // Reserve room under her for the bubble: the spot grows by the bubble's height (CSS var on the spot), and the star
+  // map above shrinks to give it back. Reset when the bubble goes or she leaves the spot.
+  const tipRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!onSlot || !target || open) return
+    const el = tipRef.current
+    if (!el) return
+    const apply = () => target.style.setProperty('--coach-extra', bubbleVisible ? `${Math.ceil(el.offsetHeight) + 14}px` : '0px')
+    apply()
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    return () => { ro.disconnect(); target.style.setProperty('--coach-extra', '0px') }
+  }, [onSlot, target, open, bubbleVisible, bubbleShown])
 
   function startGame() {
     const next = pickNextGame(game)
@@ -438,7 +458,7 @@ export default function CoachWidget({
       )}
 
       {!open && (
-        <div className={`coach-speech coach-speech-tip ${bubbleVisible ? 'is-in' : 'is-out'}`} role="status" aria-live="polite">
+        <div ref={tipRef} className={`coach-speech coach-speech-tip ${bubbleVisible ? 'is-in' : 'is-out'}`} role="status" aria-live="polite">
           {tip && !nudge && onTipDismiss && (
             <button className="coach-close" onClick={onTipDismiss} aria-label={tr(T.close)}>✕</button>
           )}

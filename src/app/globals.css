@@ -771,7 +771,7 @@ html { scroll-behavior: smooth; }
   /* left: brand constellation grows big, with progress context beneath it */
   .assess-aside { flex: 1 1 44%; max-width: 46%; justify-content: center; margin-top: -32px; }
   /* on shorter windows the star map shrinks so Sarah's spot (below the text) stays on screen; the screen never scrolls */
-  .assess-aside .cst-wrap { height: clamp(200px, min(42vh, calc(100dvh - 500px)), 470px); max-width: 100%; margin: 0; padding: 0 0 16px; }
+  .assess-aside .cst-wrap { flex: 0 1 auto; min-height: 110px; height: clamp(200px, min(42vh, calc(100dvh - 500px)), 470px); max-width: 100%; margin: 0; padding: 0 0 16px; }
   /* was: height: clamp(300px, 42vh, 470px) */
   .assess-aside-context { display: block; text-align: center; margin-top: 8px; }
   .assess-aside-eyebrow {
@@ -1166,7 +1166,7 @@ html { scroll-behavior: smooth; }
 
 /* Coach inside the assessment's left panel (desktop): sits with the stars and text, not in a corner */
 /* Desktop spots she can stand on during the assessment. The widget measures these and glides to them. */
-.coach-slot { width: 100%; min-height: 176px; margin: 14px 0 0; position: relative; }   /* 144px avatar + room, so she never covers the caption above her */   /* her home: between the stars and the writing */
+.coach-slot { width: 100%; min-height: calc(176px + var(--coach-extra, 0px)); margin: 14px 0 0; position: relative; flex-shrink: 0; transition: min-height .3s ease; }   /* 144px avatar + room, so she never covers the caption above her */   /* her home: between the stars and the writing */
 @media (max-width: 899px) { .coach-slot { display: none; } }   /* phones: no spots, she hops between the corners */
 .coach-spot { position: absolute; width: 1px; height: 1px; pointer-events: none; }
 .assess-aside-context { position: relative; }
@@ -1204,6 +1204,8 @@ html { scroll-behavior: smooth; }
   transform: translateX(calc(-50% + var(--shift-tip, 0px)));
 }
 .coach-widget[data-place="target"].tip-below .coach-speech-tip { bottom: auto; top: calc(100% + 12px); }
+/* on her left-panel spot the bubble is as wide as the spot (set from the widget), so it is short and fits the reserved room */
+.coach-widget[data-place="target"] .coach-speech-tip { max-width: var(--tip-w, 280px); }
 .coach-widget[data-place="target"] .coach-speech::after { inset-inline-end: auto; left: calc(50% - 8px - var(--shift-tip, 0px)); }
 .coach-widget[data-place="target"].tip-below .coach-speech::after { display: none; }
 .coach-widget[data-place="target"] .coach-panel {
