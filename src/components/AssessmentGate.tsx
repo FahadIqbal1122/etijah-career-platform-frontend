@@ -351,7 +351,16 @@ export default function AssessmentGate({ locale, answers, confirming = false, pa
     } catch { /* storage unavailable: no comparison */ }
     try {
       // Ask first: someone who can already go on (paid, company seat, admin) needs nothing saved here.
-      const status = await checkAccess()
+      // A child holding a parent's paid link: use that link first (pay() redeems it and then checks access), so the parent's
+      // payment is the one applied and the parent gets the report link, rather than a company seat or earlier access.
+      // Only a link the server still calls paid (not used, not expired) counts, so a stale one never holds back someone with access.
+      let giftWaiting = false
+      try {
+        const gt = window.localStorage.getItem('etijahi:gift')
+        if (gt) giftWaiting = (await getGift(gt)).status === 'paid'
+      } catch { /* no storage, or the link is gone: normal gate */ }
+      // previous: const status = await checkAccess()
+      const status = giftWaiting ? null : await checkAccess()
       if (unlockedRef.current) return false
       // A finished result already on the account is unlocked by paying for it: point there rather than selling a second one.
       if (!confirming && status?.latest_completed_id) {
