@@ -204,6 +204,7 @@ const CHROME: Record<string, Record<string, string>> = {
   en: {
     asideEyebrow: 'Discovering you', // ambient label on the desktop split panel
     unlockNote: 'After the interests and personality questions you’ll see a first look at your profile. To finish the assessment and get your full report, you’ll create an account and pay once.',
+    orgCovered: 'Good news: your organization covers your full report, so there is nothing to pay.',
     revealCta: 'Keep going',
     finishHead: 'Your map is taking shape.',
     finishBody: 'You’ve lit the path. This is the start of your Etijahi profile — the full reading is next.',
@@ -238,6 +239,7 @@ const CHROME: Record<string, Record<string, string>> = {
   ar: {
     asideEyebrow: 'نكتشفك', // ambient label on the desktop split panel
     unlockNote: 'بعد أسئلة الميول والشخصية سترى لمحة أولى عن ملفك. ولإكمال التقييم والحصول على تقريرك الكامل، ستنشئ حساباً وتدفع مرة واحدة.',
+    orgCovered: 'خبر سار: جهتك تتكفّل بتقريرك الكامل، فلا يوجد ما تدفعه.',
     revealCta: 'أكمل',
     finishHead: 'خريطتك تتشكّل.',
     finishBody: 'لقد أضأت الطريق. هذه بداية ملفك في إتجاهي — والقراءة الكاملة تنتظرك.',
@@ -407,6 +409,8 @@ export default function AssessmentForm() {
   const [paymentFailed, setPaymentFailed] = useState(false)
   const gatePassedRef = useRef(false)
   const orgOfferRef = useRef(false)   // the typed email's domain has a company free-seat offer: skip the paywall
+  const [orgOffer, setOrgOffer] = useState(false)   // the same, for what is shown: the "organization covers it" line under the email
+  const [hasAccess, setHasAccess] = useState(false)   // signed in and already past the pay step (paid, company seat, admin)
   // The page was reloaded onto the gate (back from the payment page): the place in the question list is gone, so once the
   // gate lets the person through they are put on the first question not answered yet.
   const restoreOnUnlockRef = useRef(false)
@@ -581,12 +585,14 @@ export default function AssessmentForm() {
   // results page once the email is confirmed).
   useEffect(() => {
     orgOfferRef.current = false   // a changed email never keeps the previous answer
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cleared with the ref when the email changes
+    setOrgOffer(false)
     const email = String(answers.QD2 ?? '').trim().toLowerCase()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return
     let cancelled = false
     const id = window.setTimeout(() => {
       apiGet<{ offer: boolean }>(`/org-offer-check?email=${encodeURIComponent(email)}`)
-        .then(r => { if (!cancelled) orgOfferRef.current = !!r?.offer })
+        .then(r => { if (!cancelled) { orgOfferRef.current = !!r?.offer; setOrgOffer(!!r?.offer) } })
         .catch(() => {})
     }, 500)
     return () => { cancelled = true; clearTimeout(id) }
@@ -597,7 +603,8 @@ export default function AssessmentForm() {
     let cancelled = false
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session || cancelled) return
-      return apiAuthGet<{ blocked: boolean; latest_response_id: string | null }>('/assessment/allowance').then(a => {
+      return apiAuthGet<{ blocked: boolean; latest_response_id: string | null; has_access?: boolean }>('/assessment/allowance').then(a => {
+        if (!cancelled && a.has_access) setHasAccess(true)
         if (cancelled || !a.blocked || !a.latest_response_id) return
         setExistingResultId(a.latest_response_id)
         setRetakeBlocked(true)
@@ -1534,8 +1541,13 @@ export default function AssessmentForm() {
                     <span>{tForm('noMarketing')}</span>
                   </label>
                 )}
+                {/* previous place of the pay note (the name question, question 4 since the stage/country/age questions moved first);
+                    it now sits under question 1, see "Pay note" below.
                 {q.id === 'QD1' && (
                   <p style={{ margin: '12px 4px 0', fontSize: 15, fontWeight: 500, lineHeight: 1.55, opacity: 0.85 }}>{chrome.unlockNote}</p>
+                )} */}
+                {q.id === 'QD2' && orgOffer && (
+                  <p style={{ margin: '12px 4px 0', fontSize: 15, fontWeight: 600, lineHeight: 1.55, color: 'var(--teal, #0f9d8a)' }}>{chrome.orgCovered}</p>
                 )}
               </>
             )}
@@ -1585,6 +1597,13 @@ export default function AssessmentForm() {
                   buttonClass="!rounded-s-2xl"
                 />
               </>
+            )}
+
+            {/* Pay note on question 1: only for people who will meet the pay step (paywall on for them), not for a child whose
+                parent already paid, a signed-in account that already has access, or an email whose organization covers the report.
+                Anonymous organization people are only recognised at the email question, where they then see the "covered" line. */}
+            {index === 0 && gateRequired && !giftChild && !hasAccess && !orgOffer && (
+              <p style={{ margin: '14px 4px 0', fontSize: 15, fontWeight: 500, lineHeight: 1.55, opacity: 0.85 }}>{chrome.unlockNote}</p>
             )}
 
             {/* footer: Continue (manual types) + save & exit */}
