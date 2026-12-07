@@ -17,6 +17,7 @@ import CountUp from '@/components/landing/CountUp'
 import { supabase } from '@/lib/supabase'
 import { startCheckout, apiGet, apiAuthGet, apiAuthPost, type PlanCode } from '@/lib/api'
 import PartnerModal from '@/components/shared/PartnerModal'
+import ParentBuyForm from '@/components/landing/ParentBuyForm'
 import DemoReportsButton from '@/components/shared/DemoReportsButton'
 import EmailLink from '@/components/shared/EmailLink'
 import { LANDING_VARIANTS, type VariantSlug } from '@/data/landingVariants'
@@ -165,6 +166,14 @@ export default function Landing({ variant }: { variant?: VariantSlug } = {}) {
   const arrow = dir === 'rtl' ? '←' : '→'
   const [checkingOut, setCheckingOut] = useState<PlanCode | null>(null)
   const [showPartnerModal, setShowPartnerModal] = useState(false)
+  // Parents page (/parents): besides starting the assessment now, a parent can pay and get a link to send to their child.
+  // The form (ParentBuyForm) collects their email and the child's name, then goes to payment; the flow continues on
+  // /parent/[token] (parent) and /start/[token] (child).
+  const isParents = variant === 'parents'
+  const [giftOpen, setGiftOpen] = useState(false)
+  const gift = locale === 'ar'
+    ? { cta: 'ادفع وأرسل الرابط لابنك أو ابنتك', note: 'أو ادفع الآن ونرسل لك رابطاً تعطيه لابنك أو ابنتك ليبدأ التقييم في وقته.', card: 'تشتريه لابنك أو ابنتك؟ ادفع وأرسل له الرابط' }
+    : { cta: 'Pay and send it to my child', note: 'Or pay now and we email you a link to give your child, so they can take it in their own time.', card: 'Buying for your child? Pay and send them the link' }
   // Display currency comes from the proxy's geo cookie; read after mount to avoid a hydration mismatch.
   // Unknown -> SAR (the billing currency).
   const currency = useDisplayCurrency()
@@ -299,10 +308,17 @@ export default function Landing({ variant }: { variant?: VariantSlug } = {}) {
                   <span>{c.hero.cta}</span>
                   <span className="cta-arrow">{arrow}</span>
                 </Link>
+                {isParents && (
+                  <button type="button" data-track="parents_gift_open_hero" onClick={() => setGiftOpen(true)} className="cta cta-teal">
+                    <span>{gift.cta}</span>
+                  </button>
+                )}
                 <DemoReportsButton locale={locale} source="landing_hero" track="landing_hero_sample_report" className="cta cta-outline cta-sm">{c.hero.secondary}</DemoReportsButton>
-                <a href="#pricing" data-track="landing_hero_view_packages" className="cta cta-teal cta-sm">{c.hero.viewPackages}</a>
+                {/* on the parents page the two choices above replace "view packages" */}
+                {!isParents && <a href="#pricing" data-track="landing_hero_view_packages" className="cta cta-teal cta-sm">{c.hero.viewPackages}</a>}
               </div>
               <p className="mt-3 text-sm text-charcoal/80">{fillPrice(c.hero.microcopy)}</p>
+              {isParents && <p className="mt-1 text-sm text-charcoal/70">{gift.note}</p>}
               <AssessmentCount locale={locale} />
             </HeroStories>
           </Reveal>
@@ -723,6 +739,10 @@ export default function Landing({ variant }: { variant?: VariantSlug } = {}) {
               {checkingOut === c.pricing.paid.code ? '…' : `${c.pricing.paid.cta} — ${launchPrice}`}
             </button>
             <p className="mt-4 text-xs text-white/75 leading-relaxed text-center">{c.pricing.paid.note}</p>
+            {isParents && (
+              <button type="button" data-track="parents_gift_open_pricing" onClick={() => setGiftOpen(true)}
+                className="mt-3 w-full text-sm font-bold text-white underline underline-offset-4 hover:text-white/85">{gift.card}</button>
+            )}
           </Reveal>
           {/* Launchpad (enabled 4 Oct 2026): Pathfinder plus a 1:1 coaching session */}
           <Reveal className="card p-7 relative" style={{ transitionDelay: '180ms' }}>
@@ -828,11 +848,16 @@ export default function Landing({ variant }: { variant?: VariantSlug } = {}) {
           <Reveal className="flex justify-center mb-6"><Logomark size={48} tone="dark" glow /></Reveal>
           <Reveal><h2 className="text-3xl sm:text-4xl font-extrabold leading-tight">{c.finalCta.headline}</h2></Reveal>
           <Reveal><p className="mt-4 text-white/85 text-lg max-w-[30ch] mx-auto">{fillPrice(c.finalCta.sub)}</p></Reveal>
-          <Reveal className="mt-8 flex justify-center">
+          <Reveal className="mt-8 flex flex-wrap justify-center gap-4">
             <Link href="/assessment" data-track="landing_bottom_start" className="cta cta-onteal">
               <span>{c.finalCta.cta}</span>
               <span className="cta-arrow">{arrow}</span>
             </Link>
+            {isParents && (
+              <button type="button" data-track="parents_gift_open_bottom" onClick={() => setGiftOpen(true)} className="cta cta-outline !text-white !border-white/70">
+                <span>{gift.cta}</span>
+              </button>
+            )}
           </Reveal>
           <Reveal><p className="mt-6 text-xs text-white/65 max-w-[50ch] mx-auto">{c.finalCta.trust}</p></Reveal>
         </div>
@@ -875,6 +900,7 @@ export default function Landing({ variant }: { variant?: VariantSlug } = {}) {
           <div className="site-wrap py-4 text-xs text-white/45">{c.footer.copyright}</div>
         </div>
       </footer>
+      {giftOpen && <ParentBuyForm plan="pathfinder" lang={locale === 'ar' ? 'ar' : 'en'} onClose={() => setGiftOpen(false)} />}
       {coachEnabled && coachHidden && <CoachSummon locale={locale as 'en' | 'ar'} onShow={showCoach} />}
       {coachEnabled && !coachHidden && (roam.target || coachDock) && (
         <CoachWidget

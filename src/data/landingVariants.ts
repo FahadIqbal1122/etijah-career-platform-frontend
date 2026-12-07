@@ -40,14 +40,16 @@ export const LANDING_VARIANTS: Record<VariantSlug, Record<'en' | 'ar', HeroOverr
       headline: ['Help your child choose', 'from their own results'],
       hl: 'their own results',
       sub: 'A good decision about a major starts with knowing the student, not only the options. Your child answers questions about what they enjoy, what matters to them and where they are strong. The report shows fields and careers that fit, and gentle ways to try them first, so the two of you can talk about the choice with clear information in front of you.',
-      cta: 'Start your child’s assessment',
+      // previous: cta: 'Start your child’s assessment',
+      cta: 'Start now with my child',
     },
     ar: {
       eyebrow: 'ابنك أو ابنتك على وشك اختيار تخصص، وأنت تريد له اختياراً جيداً.',
       headline: ['ساعد ابنك أو ابنتك', 'على الاختيار بوضوح'],
       hl: 'بوضوح',
       sub: 'القرار الجيد حول التخصص يبدأ بمعرفة الطالب نفسه، لا بمعرفة الخيارات وحدها. يجيب ابنك أو ابنتك عن أسئلة حول ما يستمتع به وما يهمه وأين تكمن قوته. ويعرض التقرير مجالات ومهناً تناسبه، وطرقاً هادئة لتجربتها أولاً، لتتحدثا عن القرار معاً وأمامكما معلومات واضحة.',
-      cta: 'ابدأ تقييم ابنك أو ابنتك',
+      // previous: cta: 'ابدأ تقييم ابنك أو ابنتك',
+      cta: 'ابدأ الآن مع ابني أو ابنتي',
     },
   },
   'career-changer': {
